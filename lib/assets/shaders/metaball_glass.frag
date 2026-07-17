@@ -297,7 +297,10 @@ float lensDistanceBlend(vec2 p, vec4 lens, vec4 meta) {
     float f = lensDistance(p, lens, meta);
 #if METABALL_EIKONAL_CONTINUOUS
     if (meta.z > 1.5) {
-        vec2 g = vec2(dFdx(f), dFdy(f));
+        // vec2 overload, not dFdx(float): Flutter 3.44+ SkSL has no scalar
+        // derivative, and the web build transpiles this Impeller entry too.
+        vec2 f2 = vec2(f, 0.0);
+        vec2 g = vec2(dFdx(f2).x, dFdy(f2).x);
         // Clamp the divisor. The shoulder makes |grad| SPIKE along a fixed
         // band; an unbounded f/|grad| collapses there and paints a stray rim
         // whisker flicking off the convex side (opposite the bridge). The

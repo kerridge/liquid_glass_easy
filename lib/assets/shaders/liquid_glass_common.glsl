@@ -90,7 +90,12 @@ struct ShapeData {
 // backend — mirror dFdy back so this normal matches the 5-tap one.
 #if (GLASS_GRAD_METHOD == GLASS_GRAD_DERIVATIVE) || defined(GLASS_USE_DERIVATIVE_GRAD)
 ShapeData shapeFrom1Tap(float fC){
-    vec2 grad = vec2(dFdx(fC), dFdy(fC));
+    // vec2 overload, not dFdx(float): Flutter 3.44+ dropped the scalar
+    // derivative from the SkSL transpiler, and `flutter build web` still
+    // transpiles the Impeller entries through SkSL even though they are
+    // never loaded there. The vec2 form compiles on every backend.
+    vec2 fC2 = vec2(fC, 0.0);
+    vec2 grad = vec2(dFdx(fC2).x, dFdy(fC2).x);
     // GLES derivative Y-flip — only on engines BEFORE the OpenGLES coordinate
     // unification (post-3.44.0 sets IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED).
     #ifdef IMPELLER_TARGET_OPENGLES
