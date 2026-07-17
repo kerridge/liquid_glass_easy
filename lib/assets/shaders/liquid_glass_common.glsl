@@ -90,6 +90,14 @@ struct ShapeData {
 // backend — mirror dFdy back so this normal matches the 5-tap one.
 #if (GLASS_GRAD_METHOD == GLASS_GRAD_DERIVATIVE) || defined(GLASS_USE_DERIVATIVE_GRAD)
 ShapeData shapeFrom1Tap(float fC){
+#ifdef SKIA_GRAPHICS_BACKEND
+    // SkSL has no derivative intrinsics at all (scalar OR vector), and
+    // Flutter 3.44+ hard-errors on them — but `flutter build web` still
+    // transpiles the Impeller entries through SkSL even though they are
+    // never loaded there (runtime picks the *_skia variants). This branch
+    // exists only to COMPILE; emit a degenerate upward normal.
+    vec2 grad = vec2(0.0, 1.0);
+#else
     vec2 grad = vec2(dFdx(fC), dFdy(fC));
     // GLES derivative Y-flip — only on engines BEFORE the OpenGLES coordinate
     // unification (post-3.44.0 sets IMPELLER_OPENGLES_UNFLIPPED_DEPRECATED).
@@ -98,6 +106,7 @@ ShapeData shapeFrom1Tap(float fC){
     grad.y = -grad.y;
     #endif
     #endif
+#endif // SKIA_GRAPHICS_BACKEND
     float gL  = max(length(grad), EPS);
     ShapeData d;
     d.sdf       = fC;

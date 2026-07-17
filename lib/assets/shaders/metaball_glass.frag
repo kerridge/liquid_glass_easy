@@ -297,6 +297,12 @@ float lensDistanceBlend(vec2 p, vec4 lens, vec4 meta) {
     float f = lensDistance(p, lens, meta);
 #if METABALL_EIKONAL_CONTINUOUS
     if (meta.z > 1.5) {
+#ifndef SKIA_GRAPHICS_BACKEND
+        // Guarded: SkSL has no derivative intrinsics and Flutter 3.44+
+        // hard-errors on them. This Impeller entry is still transpiled
+        // through SkSL by the web build (never loaded there — runtime uses
+        // metaball_glass_skia); under SkSL, skip the eikonal correction so
+        // the program merely compiles.
         vec2 g = vec2(dFdx(f), dFdy(f));
         // Clamp the divisor. The shoulder makes |grad| SPIKE along a fixed
         // band; an unbounded f/|grad| collapses there and paints a stray rim
@@ -304,6 +310,7 @@ float lensDistanceBlend(vec2 p, vec4 lens, vec4 meta) {
         // bridge correction only needs |grad| in a moderate range, so bound
         // it — gentle where it should be, no blow-up at the spike.
         f = f / clamp(length(g), 0.7, 1.4);
+#endif // SKIA_GRAPHICS_BACKEND
     }
 #endif
     return f;
